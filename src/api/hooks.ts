@@ -110,6 +110,10 @@ export function useIssues(params: Params) {
   const { tenantId } = useScope()
   return useQuery({ queryKey: ['biz', tenantId, 'issues', params], queryFn: () => ops.support.list(params), enabled: !!tenantId, placeholderData: keepPreviousData, refetchInterval: 60000 })
 }
+export function useLostItems(params: Params) {
+  const { tenantId } = useScope()
+  return useQuery({ queryKey: ['biz', tenantId, 'lostItems', params], queryFn: () => ops.lostItems.list(params), enabled: !!tenantId, placeholderData: keepPreviousData, refetchInterval: 30000 })
+}
 export function usePayouts(params: Params) {
   const { tenantId } = useScope()
   return useQuery({ queryKey: ['biz', tenantId, 'payouts', params], queryFn: () => ops.payouts.list(params), enabled: !!tenantId, placeholderData: keepPreviousData, refetchInterval: 60000 })

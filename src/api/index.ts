@@ -4,7 +4,7 @@ import type {
   FareRule, FareRuleFields, LocateResult, Market, NewBusinessInput, NewUserInput, Overview, PolicyFields, Region, Session, SetupStatus,
 } from '@/lib/types'
 import type {
-  AssignSubscriptionInput, BillingDetails, BillingRunResult, PlatformSettingsInput, TwoFactorChallenge, TwoFactorSetup, BusinessBilling, Invoice, InvoiceType, PaymentMethod, Plan, PlanInput, PlatformSettings, RevenueSummary, Subscription, AlertsPayload, AuditPage, PlatformAuditPage, IssueDetail, IssuePage, IssueStatus, PayoutDetail, PayoutItem, PayoutPage, PayoutSettings, AppVersions, TollSettings, ConfigHistoryPage, ConfigVersionDetail, SurgeStatus, PolicyChange, ChatMessageItem, ChatSettings, PricingDraft, PricingVersionPage, PricingVersionDetail, PricingSchedules, IncentiveItem, IncentiveInput, AdjustmentItem, CouponItem, CouponInput, CouponUse, LegalDoc, LegalOverviewItem, LegalAcceptanceCount, LiveMapData, ReportData, OpsStats, PlatformOverview, RiderDetail, RiderItem, TripDetail, TripItem, Availability, DocumentsPayload, DriverDetail, DriverInput, DriverListItem, HistoryEntry, Paged, RequirementDef, VehicleDetail, VehicleInput, RideSettings, VehicleListItem, VerificationStatus,
+  AssignSubscriptionInput, BillingDetails, BillingRunResult, PlatformSettingsInput, TwoFactorChallenge, TwoFactorSetup, BusinessBilling, Invoice, InvoiceType, PaymentMethod, Plan, PlanInput, PlatformSettings, RevenueSummary, Subscription, AlertsPayload, AuditPage, PlatformAuditPage, IssueDetail, IssuePage, IssueStatus, LostItemPage, LostItemReport, LostItemStatus, PayoutDetail, PayoutItem, PayoutPage, PayoutSettings, AppVersions, TollSettings, ConfigHistoryPage, ConfigVersionDetail, SurgeStatus, PolicyChange, ChatMessageItem, ChatSettings, PricingDraft, PricingVersionPage, PricingVersionDetail, PricingSchedules, IncentiveItem, IncentiveInput, AdjustmentItem, CouponItem, CouponInput, CouponUse, LegalDoc, LegalOverviewItem, LegalAcceptanceCount, LiveMapData, ReportData, OpsStats, PlatformOverview, RiderDetail, RiderItem, TripDetail, TripItem, Availability, DocumentsPayload, DriverDetail, DriverInput, DriverListItem, HistoryEntry, Paged, RequirementDef, VehicleDetail, VehicleInput, RideSettings, VehicleListItem, VerificationStatus,
 } from '@/lib/types'
 import type { CommissionReport, Finding, PaymentDetail, PaymentPage, PaymentSettings, ReconcileRun, WeatherPricing, AdminPayment, PaymentRefundRow } from '@/lib/payments'
 import { useAuth } from '@/store/auth'
@@ -326,6 +326,11 @@ export const ops = {
     list: (params: Record<string, string | number | undefined>) => get<IssuePage>(`/support/issues${qs(params)}`),
     get: (id: string) => get<IssueDetail>(`/support/issues/${id}`),
     update: (id: string, input: { status?: IssueStatus; note?: string }) => send<{ id: string; status: IssueStatus }>('POST', `/support/issues/${id}`, input),
+  },
+  lostItems: {
+    list: (params: Record<string, string | number | undefined>) => get<LostItemPage>(`/support/lost-items${qs(params)}`),
+    update: (reportId: string, input: { status?: LostItemStatus; adminNotes?: string }) => send<LostItemReport>('PATCH', `/support/lost-items/${reportId}`, input),
+    addMessage: (reportId: string, text: string) => send<LostItemReport>('POST', `/support/lost-items/${reportId}/messages`, { text }),
   },
   payouts: {
     list: (params: Record<string, string | number | undefined>) => get<PayoutPage>(`/payouts${qs(params)}`),

@@ -689,6 +689,41 @@ export interface IssueDetail extends IssueItem {
 
 export interface IssuePage extends Paged<IssueItem> { open: number }
 
+// ---- lost & found property reports ----
+
+export type LostItemStatus = 'OPEN' | 'FOUND' | 'RETURNED' | 'CLOSED'
+export type LostItemCategory = 'electronics' | 'clothing' | 'wallet_bag' | 'keys' | 'documents' | 'other'
+
+export interface LostItemMessage {
+  sender: 'RIDER' | 'DRIVER' | 'SUPPORT'
+  senderName?: string | null
+  text: string
+  createdAt: string
+}
+
+export interface LostItemReport {
+  id: string
+  reportId: string
+  tripId: string
+  tenantId?: string
+  reportedBy: 'rider' | 'driver'
+  userId: string
+  driverId?: string
+  itemDescription: string
+  category: LostItemCategory
+  contactPhone: string
+  status: LostItemStatus
+  messages: LostItemMessage[]
+  adminNotes?: string | null
+  resolvedAt?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LostItemPage extends Paged<LostItemReport> {
+  open: number
+}
+
 export interface PlatformAuditEntry extends AuditEntry { tenantId: string | null; businessName: string }
 export type PlatformAuditPage = Paged<PlatformAuditEntry>
 
