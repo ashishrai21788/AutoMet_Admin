@@ -507,14 +507,14 @@ export interface TripDetail extends TripItem {
   region: { id: string; name: string } | null
   category: { id: string; name: string } | null
   note: string
-  fareDetail: { pricingVersion: number | null; taxBasis: { name: string; ratePercent: number; appliesTo: string }[]; toll: number; discount: number; couponCode: string | null; totalPaid: number | null; amount: number | null; currency: string | null; basis: string | null; source: string | null; breakdown: unknown; estimatedDurationMin: number | null }
+  fareDetail: { pricingVersion: number | null; taxBasis: { name: string; ratePercent: number; appliesTo: string }[]; toll: number; tip?: number; discount: number; couponCode: string | null; totalPaid: number | null; amount: number | null; currency: string | null; basis: string | null; source: string | null; breakdown: unknown; estimatedDurationMin: number | null }
   cancellation: { by: string | null; stage: string | null; reason: string; at: string | null } | null
   driverPenalty: { amount: number; currency: string; waived: boolean; waivedAt: string | null; waivedBy: string | null; reason: string } | null
   rejectReason: string
   timeline: { label: string; at: string }[]
   events: { event: string; at: string }[]
-  payment: { status: string | null; available: boolean }
-  rating: null
+  payment: { status: string | null; paidAt?: string | null; available: boolean }
+  rating: { stars: number | null; comment?: string | null; tags?: string[]; rated_at?: string | null } | null
 }
 
 export interface RiderItem {

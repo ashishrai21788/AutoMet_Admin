@@ -112,6 +112,7 @@ export default function TripDetail() {
                   {t.fareDetail.discount > 0 && <Row label={t.fareDetail.couponCode ? `Coupon discount (${t.fareDetail.couponCode})` : 'Coupon discount'}>{`−${fmtMoney(t.fareDetail.discount, t.currency)}`}</Row>}
                   <div className="flex justify-between gap-4 py-2 text-sm font-semibold"><dt>{t.fareDetail.basis === 'ACTUAL' ? 'Final fare' : 'Estimated fare'}</dt><dd>{fmtMoney(t.fareDetail.amount, t.currency)}</dd></div>
                   {t.fareDetail.toll > 0 && <Row label='Toll (paid by the driver, repaid by the rider)'>{fmtMoney(t.fareDetail.toll, t.currency)}</Row>}
+                  {(t.fareDetail.tip ?? 0) > 0 && <Row label='Rider tip (100% to driver)'>{fmtMoney(t.fareDetail.tip!, t.currency)}</Row>}
                   {t.fareDetail.toll > 0 && t.fareDetail.totalPaid !== null && <div className='flex justify-between gap-4 py-2 text-sm font-semibold'><dt>Total paid by the rider</dt><dd>{fmtMoney(t.fareDetail.totalPaid, t.currency)}</dd></div>}
                 </dl>
                 {(t.fareDetail.pricingVersion !== null || t.fareDetail.taxBasis.length > 0) && (
@@ -182,10 +183,30 @@ export default function TripDetail() {
             <h2 className="mb-3 font-semibold">Payment and rating</h2>
             <dl className="divide-y divide-line">
               <Row label="Payment method">{t.paymentMode ?? '—'}</Row>
-              <Row label="Payment status"><Badge>Not recorded yet</Badge></Row>
-              <Row label="Rating"><Badge>Not available yet</Badge></Row>
+              <Row label="Payment status">
+                {t.payment.available && t.payment.status
+                  ? <Badge kind="ok">{t.payment.status}</Badge>
+                  : <Badge>Not recorded yet</Badge>}
+              </Row>
+              {(t.fareDetail.tip ?? 0) > 0 && (
+                <Row label="Driver tip">{fmtMoney(t.fareDetail.tip!, t.currency)}</Row>
+              )}
+              <Row label="Rating">
+                {t.rating?.stars
+                  ? <Badge kind="ok">★ {t.rating.stars} / 5</Badge>
+                  : <Badge>Not rated yet</Badge>}
+              </Row>
             </dl>
-            <p className="mt-2 text-xs text-muted">Payment tracking and ratings are not part of the platform yet, so nothing is shown here rather than a guess.</p>
+            {t.rating?.tags && t.rating.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.rating.tags.map((tag) => (
+                  <span key={tag} className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{tag}</span>
+                ))}
+              </div>
+            )}
+            {t.rating?.comment && (
+              <p className="mt-2 rounded-lg bg-slate-50 p-2.5 text-xs text-ink">“{t.rating.comment}”</p>
+            )}
           </Card>
         </div>
       </div>
