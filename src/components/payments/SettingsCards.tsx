@@ -17,13 +17,14 @@ export function PaymentSettingsCard({ canEdit }: { canEdit: boolean }) {
 }
 
 export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings; canEdit: boolean }) {
-  const [form, setForm] = useState({ upi: saved.enabledMethods.includes('UPI'), provider: saved.provider ?? '', commissionRecovery: saved.commissionRecovery, window: String(saved.paymentWindowMinutes) })
+  const [form, setForm] = useState({ upi: saved.enabledMethods.includes('UPI'), card: saved.enabledMethods.includes('CARD'), provider: saved.provider ?? '', commissionRecovery: saved.commissionRecovery, window: String(saved.paymentWindowMinutes) })
   const [touched, setTouched] = useState(false)
   const save = useBusinessMutation((v: NonNullable<ReturnType<typeof validatePaymentSettings>['value']>) => ops.payments.updateSettings(v), { success: 'Payment settings saved' })
   const noProvider = saved.availableProviders.length === 0
   const check = validatePaymentSettings(form, saved.availableProviders)
   const errors = { ...(touched ? check.errors : {}), ...save.fieldErrors }
   const change = (next: Partial<typeof form>) => { setForm({ ...form, ...next }); save.reset() }
+  const onlineOn = form.upi || form.card
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -34,20 +35,21 @@ export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings
   return (
     <Card className="mt-6 p-5">
       <h2 className="font-semibold">Payment methods</h2>
-      <p className="mb-4 mt-1 text-sm text-muted">Cash is always available: the driver collects it and confirms the amount in the app, and the business is owed its commission. Online (UPI) payments are verified by the payment provider, never by a phone.</p>
+      <p className="mb-4 mt-1 text-sm text-muted">Cash is always available: the driver collects it and confirms the amount in the app, and the business is owed its commission. Online (Card / UPI) payments are verified by the payment provider, never by a phone.</p>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <fieldset disabled={!canEdit || save.isPending} className="contents">
           <div className="sm:col-span-2 space-y-2">
             <Toggle label="Cash" checked disabled onChange={() => {}} />
+            <Toggle label="Card payment (Stripe)" checked={form.card} disabled={noProvider && !form.card} onChange={(on) => change({ card: on, ...(on && !form.provider && saved.availableProviders.includes('STRIPE') ? { provider: 'STRIPE' } : {}) })} />
             <div>
               <Toggle label="Online payment (UPI)" checked={form.upi} disabled={noProvider && !form.upi} onChange={(on) => change({ upi: on })} />
               {noProvider && <p className="mt-1 text-xs text-muted">Not available yet: online payment needs a payment provider account and an integration tested with it. Until then every ride is paid in cash.</p>}
             </div>
           </div>
-          {form.upi && (
+          {onlineOn && (
             <SelectField label="Payment provider" value={form.provider} error={errors.provider ?? errors.enabledMethods} onChange={(e) => change({ provider: e.target.value })}>
               <option value="">Choose a provider</option>
-              {saved.availableProviders.map((p) => <option key={p} value={p}>{p === 'MOCK' ? 'Mock (testing only)' : p}</option>)}
+              {saved.availableProviders.map((p) => <option key={p} value={p}>{p === 'MOCK' ? 'Mock (testing only)' : p === 'STRIPE' ? 'Stripe (Cards)' : p}</option>)}
             </SelectField>
           )}
           <SelectField label="Commission from cash fares" value={form.commissionRecovery} error={errors.commissionRecovery} onChange={(e) => change({ commissionRecovery: e.target.value as PaymentSettings['commissionRecovery'] })}

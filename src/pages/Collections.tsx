@@ -35,7 +35,7 @@ function PaymentsTab({ canManage }: { canManage: boolean }) {
     { header: 'When', cell: (p) => <span className="whitespace-nowrap">{fmtDateTime(p.created_at)}</span> },
     { header: 'Ride', cell: (p) => (p.trip_id ? <Link className="underline" to={`/trips/${p.trip_id}`} onClick={(e) => e.stopPropagation()}>{p.trip_id}</Link> : <span className="text-muted">Commission payment</span>) },
     { header: 'Driver', cell: (p) => (p.driver_id ? names.get(p.driver_id) ?? p.driver_id : '—') },
-    { header: 'Method', cell: (p) => (p.method === 'UPI' ? 'Online (UPI)' : 'Cash') },
+    { header: 'Method', cell: (p) => (p.method === 'CARD' ? 'Card (Stripe)' : p.method === 'UPI' ? 'Online (UPI)' : 'Cash') },
     { header: 'Amount', cell: (p) => <span className="font-medium">{fmtMinor(p.amount_minor, p.currency)}</span> },
     { header: 'State', cell: (p) => { const st = paymentState(p); return <span className="inline-flex flex-wrap items-center gap-1"><Badge kind={st.kind}>{st.label}</Badge>{p.refund_status !== 'NONE' && <Badge kind="warn">{REFUND_LABEL[p.refund_status]}</Badge>}{p.flags.length > 0 && <Badge kind="bad">Needs a look</Badge>}</span> } },
     { header: '', hideLabel: true, className: 'text-right', cell: (p) => <Button variant="ghost" onClick={() => open(p.payment_id)}>Open</Button> },
@@ -59,7 +59,7 @@ function PaymentsTab({ canManage }: { canManage: boolean }) {
           <SelectField label="State" value={filters.status} onChange={set('status')}>
             <option value="">Any</option><option value="SUCCEEDED">Paid</option><option value="PENDING">Waiting</option><option value="FAILED">Failed</option><option value="EXPIRED">Expired</option><option value="CANCELLED">Cancelled</option>
           </SelectField>
-          <SelectField label="Method" value={filters.method} onChange={set('method')}><option value="">Any</option><option value="UPI">Online (UPI)</option><option value="CASH">Cash</option></SelectField>
+          <SelectField label="Method" value={filters.method} onChange={set('method')}><option value="">Any</option><option value="CARD">Card (Stripe)</option><option value="UPI">Online (UPI)</option><option value="CASH">Cash</option></SelectField>
           <SelectField label="Refund" value={filters.refundStatus} onChange={set('refundStatus')}>
             <option value="">Any</option><option value="REFUND_PENDING">Pending</option><option value="PARTIALLY_REFUNDED">Partly refunded</option><option value="REFUNDED">Refunded</option>
           </SelectField>

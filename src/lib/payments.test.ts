@@ -65,8 +65,9 @@ describe('reading a payment', () => {
     expect(remainingRefundable(pay({ refunded_minor: 99999 }))).toBe(0)
   })
 
-  it('only a paid online fare with something left can be refunded; only a disputed cash payment can be resolved', () => {
+  it('only a paid online fare (UPI or card) with something left can be refunded; only a disputed cash payment can be resolved', () => {
     expect(canRefund(pay())).toBe(true)
+    expect(canRefund(pay({ method: 'CARD', provider: 'STRIPE' }))).toBe(true)
     expect(canRefund(pay({ status: 'PENDING' }))).toBe(false)
     expect(canRefund(pay({ method: 'CASH', cash_state: 'CONFIRMED' }))).toBe(false)
     expect(canRefund(pay({ purpose: 'COMMISSION' }))).toBe(false)
@@ -156,9 +157,11 @@ describe('validating what an administrator types', () => {
     expect(validateWeather({ enabled: false, multipliers: {}, maxMultiplier: '' }).value).toEqual({ enabled: false, multipliers: {}, maxMultiplier: 1.5 })
   })
 
-  it('UPI can be switched on only with a provider that is available; the window is 5 to 60 minutes', () => {
-    const base = { upi: true, provider: 'MOCK', commissionRecovery: 'MANUAL_ONLY', window: '20' }
+  it('UPI or Card can be switched on only with an available provider; Stripe enables cards', () => {
+    const base = { upi: true, card: false, provider: 'MOCK', commissionRecovery: 'MANUAL_ONLY', window: '20' }
     expect(validatePaymentSettings(base, ['MOCK']).value).toEqual({ enabledMethods: ['CASH', 'UPI'], provider: 'MOCK', commissionRecovery: 'MANUAL_ONLY', paymentWindowMinutes: 20 })
+    expect(validatePaymentSettings({ upi: false, card: true, provider: 'STRIPE', commissionRecovery: 'DEDUCT_FROM_PAYABLE', window: '15' }, ['STRIPE']).value).toEqual({ enabledMethods: ['CASH', 'CARD'], provider: 'STRIPE', commissionRecovery: 'DEDUCT_FROM_PAYABLE', paymentWindowMinutes: 15 })
+    expect(validatePaymentSettings({ upi: false, card: true, provider: 'STRIPE', commissionRecovery: 'DEDUCT_FROM_PAYABLE', window: '15' }, []).errors.provider).toMatch(/not available yet/)
     expect(validatePaymentSettings(base, []).errors.provider).toMatch(/not available yet/)
     expect(validatePaymentSettings({ ...base, provider: '' }, ['MOCK']).errors.provider).toMatch(/Choose a provider/)
     expect(validatePaymentSettings({ ...base, upi: false, provider: 'RAZORPAY' }, []).value).toEqual({ enabledMethods: ['CASH'], provider: null, commissionRecovery: 'MANUAL_ONLY', paymentWindowMinutes: 20 })

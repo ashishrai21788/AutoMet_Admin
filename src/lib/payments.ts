@@ -16,7 +16,7 @@ export interface AdminPayment {
   payment_id: string
   trip_id: string | null
   purpose: 'FARE' | 'COMMISSION'
-  method: 'UPI' | 'CASH'
+  method: 'UPI' | 'CARD' | 'CASH'
   status: PaymentStatus
   refund_status: RefundStatus
   amount_minor: number
@@ -112,7 +112,7 @@ export function remainingRefundable(p: Pick<AdminPayment, 'amount_minor' | 'refu
   return Math.max(0, p.amount_minor - (taken || 0))
 }
 
-export const canRefund = (p: AdminPayment): boolean => p.purpose === 'FARE' && p.method === 'UPI' && p.status === 'SUCCEEDED' && remainingRefundable(p) > 0
+export const canRefund = (p: AdminPayment): boolean => p.purpose === 'FARE' && (p.method === 'UPI' || p.method === 'CARD') && p.status === 'SUCCEEDED' && remainingRefundable(p) > 0
 export const canResolveCash = (p: AdminPayment): boolean => p.method === 'CASH' && p.cash_state === 'DISPUTED'
 
 /** A fresh key for one open dialog: submitting the same dialog twice is one refund. */
@@ -143,7 +143,7 @@ export function summarise(items: AdminPayment[]) {
   const s = { count: items.length, onlineCollected: 0, cashConfirmed: 0, cashWaiting: 0, disputed: 0, failed: 0, refunded: 0, awaitingVerification: 0, flagged: 0 }
   for (const p of items) {
     if (p.purpose !== 'FARE') continue
-    if (p.status === 'SUCCEEDED' && p.method === 'UPI') s.onlineCollected += p.amount_minor
+    if (p.status === 'SUCCEEDED' && (p.method === 'UPI' || p.method === 'CARD')) s.onlineCollected += p.amount_minor
     if (p.status === 'SUCCEEDED' && p.method === 'CASH') s.cashConfirmed += p.amount_minor
     if (p.method === 'CASH' && p.status === 'PENDING' && p.cash_state === 'PENDING') s.cashWaiting += p.amount_minor
     if (p.cash_state === 'DISPUTED') s.disputed += 1
@@ -205,17 +205,20 @@ export function validateWeather(form: { enabled: boolean; multipliers: Record<st
   return { value: Object.keys(errors).length ? null : { enabled: form.enabled, multipliers, maxMultiplier }, errors }
 }
 
-export function validatePaymentSettings(form: { upi: boolean; provider: string; commissionRecovery: string; window: string }, available: string[]): { value: { enabledMethods: string[]; provider: string | null; commissionRecovery: string; paymentWindowMinutes: number } | null; errors: Record<string, string> } {
+export function validatePaymentSettings(form: { upi: boolean; card?: boolean; provider: string; commissionRecovery: string; window: string }, available: string[]): { value: { enabledMethods: string[]; provider: string | null; commissionRecovery: string; paymentWindowMinutes: number } | null; errors: Record<string, string> } {
   const errors: Record<string, string> = {}
-  if (form.upi) {
-    if (!form.provider) errors.provider = 'Choose a provider to take UPI payments'
+  const wantsOnline = form.upi || !!form.card
+  if (wantsOnline) {
+    if (!form.provider) errors.provider = form.upi && !form.card ? 'Choose a provider to take UPI payments' : 'Choose a provider to take online payments'
     else if (!available.includes(form.provider)) errors.provider = `${form.provider} is not available yet`
+    else if (form.card && !['STRIPE', 'MOCK'].includes(form.provider)) errors.provider = `${form.provider} does not support saved card payments; choose STRIPE`
   }
   if (!['DEDUCT_FROM_PAYABLE', 'MANUAL_ONLY'].includes(form.commissionRecovery)) errors.commissionRecovery = 'Choose how commission is recovered'
   const w = Number(form.window)
   if (!Number.isInteger(w) || w < 5 || w > 60) errors.paymentWindowMinutes = 'Enter 5 to 60 minutes'
+  const methods = ['CASH', ...(form.upi ? ['UPI'] : []), ...(form.card ? ['CARD'] : [])]
   return {
-    value: Object.keys(errors).length ? null : { enabledMethods: form.upi ? ['CASH', 'UPI'] : ['CASH'], provider: form.upi ? form.provider : null, commissionRecovery: form.commissionRecovery, paymentWindowMinutes: w },
+    value: Object.keys(errors).length ? null : { enabledMethods: wantsOnline ? methods : ['CASH'], provider: wantsOnline ? form.provider : null, commissionRecovery: form.commissionRecovery, paymentWindowMinutes: w },
     errors,
   }
 }
