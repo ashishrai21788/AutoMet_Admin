@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { KeyRound } from 'lucide-react'
+import { Check, KeyRound } from 'lucide-react'
 import { api, ApiError } from '@/api'
 import { BUSINESS_LOGIN, PLATFORM_LOGIN } from '@/lib/portal'
 import { useAuth } from '@/store/auth'
-import { Alert, Button, Card, TextField } from '@/components/ui'
+import { Alert, Button, Card, PasswordField } from '@/components/ui'
 
 const MIN = 10
 
@@ -18,7 +18,9 @@ export default function ResetPassword() {
   const [error, setError] = useState('')
   const [touched, setTouched] = useState(false)
 
-  const local = password.length < MIN ? `Use at least ${MIN} characters` : password !== confirm ? 'The two passwords do not match' : ''
+  const longEnough = password.length >= MIN
+  const matches = password.length > 0 && password === confirm
+  const local = !longEnough ? `Use at least ${MIN} characters` : password !== confirm ? 'The two passwords do not match' : ''
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -45,8 +47,16 @@ export default function ResetPassword() {
           <div className="space-y-4"><Alert kind="error">This reset link is not valid. Ask for a new one.</Alert><Link to={BUSINESS_LOGIN} className="text-sm underline">Back to sign in</Link></div>
         ) : (
           <form onSubmit={submit} className="space-y-4" noValidate>
-            <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} hint={`At least ${MIN} characters.`} />
-            <TextField label="Confirm new password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={touched ? local || undefined : undefined} />
+            <PasswordField label="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordField label="Confirm new password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={touched ? local || undefined : undefined} />
+            <ul className="space-y-1 text-xs text-muted">
+              <li className={longEnough ? 'flex items-center gap-1.5 text-ok' : 'flex items-center gap-1.5'}>
+                <Check size={12} className={longEnough ? 'opacity-100' : 'opacity-30'} aria-hidden /> At least {MIN} characters
+              </li>
+              <li className={matches ? 'flex items-center gap-1.5 text-ok' : 'flex items-center gap-1.5'}>
+                <Check size={12} className={matches ? 'opacity-100' : 'opacity-30'} aria-hidden /> Passwords match
+              </li>
+            </ul>
             {error && <p role="alert" className="text-sm text-danger">{error} <Link to="/forgot-password" className="underline">Ask for a new link</Link></p>}
             <Button type="submit" className="w-full" loading={busy}>{busy ? 'Saving…' : 'Set password'}</Button>
           </form>

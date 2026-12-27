@@ -129,4 +129,14 @@ describe('two-step verification at sign-in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() => expect(screen.getByLabelText(/^Password/)).toBeTruthy())
   })
+
+  it('toggles password visibility without breaking form labeling', () => {
+    renderLogin('business')
+    const input = screen.getByLabelText(/^Password/) as HTMLInputElement
+    expect(input.type).toBe('password')
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(input.type).toBe('text')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(input.type).toBe('password')
+  })
 })

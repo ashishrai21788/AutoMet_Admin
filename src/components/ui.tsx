@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={clsx('rounded-xl border border-line bg-surface', className)}>{children}</div>
@@ -69,6 +69,30 @@ export function TextField({
   label, error, hint, className, ...input
 }: { label: string; error?: string; hint?: string; className?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return <Field label={label} error={error} hint={hint} className={className}>{(p) => <input {...input} {...p} />}</Field>
+}
+
+export function PasswordField({
+  label, error, hint, className, ...input
+}: { label: string; error?: string; hint?: string; className?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [shown, setShown] = useState(false)
+  return (
+    <Field label={label} error={error} hint={hint} className={className}>
+      {({ className: fieldCls, ...p }) => (
+        <div className="relative">
+          <input {...input} {...p} type={shown ? 'text' : 'password'} className={clsx(fieldCls, 'pr-10')} />
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            onClick={() => setShown((s) => !s)}
+            className="absolute inset-y-0 right-2 flex items-center text-muted hover:text-ink"
+          >
+            {shown ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+          </button>
+        </div>
+      )}
+    </Field>
+  )
 }
 
 export function SelectField({

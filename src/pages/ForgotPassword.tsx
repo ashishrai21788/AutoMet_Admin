@@ -16,8 +16,13 @@ export default function ForgotPassword() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy) return
+    const trimmed = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError('Enter a valid email address.')
+      return
+    }
     setBusy(true); setError('')
-    try { await api.forgotPassword(email.trim()); setDone(true) } catch (err) { setError(err instanceof Error ? err.message : 'That did not work. Try again.') } finally { setBusy(false) }
+    try { await api.forgotPassword(trimmed); setDone(true) } catch (err) { setError(err instanceof Error ? err.message : 'That did not work. Try again.') } finally { setBusy(false) }
   }
 
   return (
@@ -31,11 +36,14 @@ export default function ForgotPassword() {
           <div className="space-y-4">
             <Alert kind="info">If that email belongs to an account, a reset link is on its way. It works once and expires in 30 minutes. Check your spam folder if it doesn't arrive.</Alert>
             <p className="text-xs text-muted">Nothing arriving? Ask the person who manages your account to reset your password, or the platform owner if you are a business admin.</p>
-            <Link to={back} className="text-sm underline">Back to sign in</Link>
+            <div className="flex items-center justify-between text-sm">
+              <button type="button" className="underline text-muted hover:text-ink" onClick={() => { setDone(false); setError('') }}>Use another email</button>
+              <Link to={back} className="underline">Back to sign in</Link>
+            </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <TextField label="Email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <form onSubmit={submit} className="space-y-4" noValidate>
+            <TextField label="Email" type="email" required autoComplete="username" value={email} onChange={(e) => { setEmail(e.target.value); if (error) setError('') }} />
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <Button type="submit" className="w-full" loading={busy}>{busy ? 'Sending…' : 'Send reset link'}</Button>
             <div className="text-center"><Link to={back} className="text-sm underline">Back to sign in</Link></div>
