@@ -78,6 +78,32 @@ describe('payment method settings', () => {
     expect(screen.queryByRole('button', { name: 'Save payment settings' })).toBeNull()
     expect(screen.getByText(/can view these settings but not change them/)).toBeTruthy()
   })
+
+  it('allows entering per-business Stripe keys to enable Card payment even when server has no global Stripe keys', async () => {
+    wrap(<PaymentSettingsForm saved={settings({ webhookPath: '/api/v1/payments/webhook/stripe/t1' })} canEdit />)
+    fireEvent.click(screen.getByRole('switch', { name: 'Card payment (Stripe)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment settings' }))
+    expect(screen.getByText(/Enter your Stripe Publishable Key/)).toBeTruthy()
+    expect(calls.updateSettings).toBeUndefined()
+
+    type('Stripe Publishable Key', 'pk_test_biz_12345')
+    type('Stripe Secret Key', 'sk_test_biz_secret_9876')
+    type('Stripe Webhook Signing Secret', 'whsec_biz_secret_5432')
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment settings' }))
+
+    await waitFor(() => expect(calls.updateSettings).toHaveLength(1))
+    expect(calls.updateSettings[0][0]).toEqual({
+      enabledMethods: ['CASH', 'CARD'],
+      provider: 'STRIPE',
+      commissionRecovery: 'DEDUCT_FROM_PAYABLE',
+      paymentWindowMinutes: 15,
+      stripe: {
+        publishableKey: 'pk_test_biz_12345',
+        secretKey: 'sk_test_biz_secret_9876',
+        webhookSecret: 'whsec_biz_secret_5432',
+      },
+    })
+  })
 })
 
 describe('weather pricing settings', () => {

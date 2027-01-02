@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { ops } from '@/api'
 import { useBusinessMutation, usePaymentSettings, useWeatherPricing } from '@/api/hooks'
-import { validatePaymentSettings, validateWeather, type PaymentSettings, type WeatherPricing } from '@/lib/payments'
-import { Alert, Button, Card, ErrorState, SelectField, Spinner, TextField, Toggle } from '@/components/ui'
+import { validatePaymentSettings, validateWeather, type PaymentSettings, type StripeSettingsInput, type WeatherPricing } from '@/lib/payments'
+import { Alert, Badge, Button, Card, ErrorState, SelectField, Spinner, TextField, Toggle } from '@/components/ui'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '')
 
 /**
- * How this business takes payment. Cash is always on. UPI can be switched on only when a provider that can really be used is listed
- * by the server (the real providers are not built yet), and only with a provider chosen. Commission recovery decides whether commission
- * owed from cash fares is taken from a driver's later online earnings automatically.
+ * How this business takes payment. Cash is always on. Card payments (Stripe) can be configured per business with that
+ * business's own Stripe publishable key, secret key, and webhook secret. UPI needs a configured UPI provider.
+ * Commission recovery decides whether commission owed from cash fares is taken from a driver's later online earnings automatically.
  */
 export function PaymentSettingsCard({ canEdit }: { canEdit: boolean }) {
   const q = usePaymentSettings()
@@ -17,14 +19,40 @@ export function PaymentSettingsCard({ canEdit }: { canEdit: boolean }) {
 }
 
 export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings; canEdit: boolean }) {
-  const [form, setForm] = useState({ upi: saved.enabledMethods.includes('UPI'), card: saved.enabledMethods.includes('CARD'), provider: saved.provider ?? '', commissionRecovery: saved.commissionRecovery, window: String(saved.paymentWindowMinutes) })
+  const savedStripe = saved.stripe ?? null
+  const [form, setForm] = useState({
+    upi: saved.enabledMethods.includes('UPI'),
+    card: saved.enabledMethods.includes('CARD'),
+    provider: saved.provider ?? '',
+    commissionRecovery: saved.commissionRecovery,
+    window: String(saved.paymentWindowMinutes),
+    stripePublishableKey: savedStripe?.publishableKey ?? '',
+    stripeSecretKey: '',
+    stripeWebhookSecret: '',
+    clearStripe: false,
+  })
   const [touched, setTouched] = useState(false)
-  const save = useBusinessMutation((v: NonNullable<ReturnType<typeof validatePaymentSettings>['value']>) => ops.payments.updateSettings(v), { success: 'Payment settings saved' })
-  const noProvider = saved.availableProviders.length === 0
-  const check = validatePaymentSettings(form, saved.availableProviders)
-  const errors = { ...(touched ? check.errors : {}), ...save.fieldErrors }
-  const change = (next: Partial<typeof form>) => { setForm({ ...form, ...next }); save.reset() }
+  const save = useBusinessMutation(
+    (v: NonNullable<ReturnType<typeof validatePaymentSettings>['value']> & { stripe?: StripeSettingsInput }) => ops.payments.updateSettings(v),
+    {
+      success: 'Payment settings saved',
+      onSuccess: () => setForm((prev) => ({ ...prev, stripeSecretKey: '', stripeWebhookSecret: '', clearStripe: false })),
+    }
+  )
+  const noUpiProvider = saved.availableProviders.filter((p) => p !== 'STRIPE').length === 0 && !saved.availableProviders.includes('STRIPE')
+  const check = validatePaymentSettings(form, saved.availableProviders, savedStripe)
+  const errors: Record<string, string | undefined> = {
+    ...(touched ? check.errors : {}),
+    ...save.fieldErrors,
+    ...(save.fieldErrors['stripe.publishableKey'] ? { stripePublishableKey: save.fieldErrors['stripe.publishableKey'] } : {}),
+    ...(save.fieldErrors['stripe.secretKey'] ? { stripeSecretKey: save.fieldErrors['stripe.secretKey'] } : {}),
+    ...(save.fieldErrors['stripe.webhookSecret'] ? { stripeWebhookSecret: save.fieldErrors['stripe.webhookSecret'] } : {}),
+  }
+  const change = (next: Partial<typeof form>) => { setForm({ ...form, ...next, clearStripe: next.clearStripe ?? false }); save.reset() }
   const onlineOn = form.upi || form.card
+  const providerChoices = [...new Set([...saved.availableProviders, ...(form.card || form.provider === 'STRIPE' ? ['STRIPE'] : [])])]
+  const showStripeCreds = form.card || form.provider === 'STRIPE' || savedStripe?.source === 'tenant'
+  const webhookUrl = saved.webhookPath ? `${API_BASE}${saved.webhookPath}` : ''
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -34,22 +62,33 @@ export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings
 
   return (
     <Card className="mt-6 p-5">
-      <h2 className="font-semibold">Payment methods</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Payment methods</h2>
+        {savedStripe && (
+          <Badge kind={savedStripe.configured ? 'ok' : 'neutral'}>
+            {savedStripe.configured ? (savedStripe.source === 'tenant' ? 'Business Stripe configured' : 'Stripe via server fallback') : 'Stripe not configured'}
+          </Badge>
+        )}
+      </div>
       <p className="mb-4 mt-1 text-sm text-muted">Cash is always available: the driver collects it and confirms the amount in the app, and the business is owed its commission. Online (Card / UPI) payments are verified by the payment provider, never by a phone.</p>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <fieldset disabled={!canEdit || save.isPending} className="contents">
           <div className="sm:col-span-2 space-y-2">
             <Toggle label="Cash" checked disabled onChange={() => {}} />
-            <Toggle label="Card payment (Stripe)" checked={form.card} disabled={noProvider && !form.card} onChange={(on) => change({ card: on, ...(on && !form.provider && saved.availableProviders.includes('STRIPE') ? { provider: 'STRIPE' } : {}) })} />
+            <Toggle
+              label="Card payment (Stripe)"
+              checked={form.card}
+              onChange={(on) => change({ card: on, ...(on && !form.provider ? { provider: 'STRIPE' } : {}) })}
+            />
             <div>
-              <Toggle label="Online payment (UPI)" checked={form.upi} disabled={noProvider && !form.upi} onChange={(on) => change({ upi: on })} />
-              {noProvider && <p className="mt-1 text-xs text-muted">Not available yet: online payment needs a payment provider account and an integration tested with it. Until then every ride is paid in cash.</p>}
+              <Toggle label="Online payment (UPI)" checked={form.upi} disabled={noUpiProvider && !form.upi} onChange={(on) => change({ upi: on })} />
+              {noUpiProvider && <p className="mt-1 text-xs text-muted">Not available yet: UPI needs a UPI payment provider account integrated and tested. You can enable Card payment (Stripe) with your business Stripe keys below.</p>}
             </div>
           </div>
           {onlineOn && (
             <SelectField label="Payment provider" value={form.provider} error={errors.provider ?? errors.enabledMethods} onChange={(e) => change({ provider: e.target.value })}>
               <option value="">Choose a provider</option>
-              {saved.availableProviders.map((p) => <option key={p} value={p}>{p === 'MOCK' ? 'Mock (testing only)' : p === 'STRIPE' ? 'Stripe (Cards)' : p}</option>)}
+              {providerChoices.map((p) => <option key={p} value={p}>{p === 'MOCK' ? 'Mock (testing only)' : p === 'STRIPE' ? 'Stripe (Cards)' : p}</option>)}
             </SelectField>
           )}
           <SelectField label="Commission from cash fares" value={form.commissionRecovery} error={errors.commissionRecovery} onChange={(e) => change({ commissionRecovery: e.target.value as PaymentSettings['commissionRecovery'] })}
@@ -58,6 +97,68 @@ export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings
             <option value="MANUAL_ONLY">Only when I recover it</option>
           </SelectField>
           <TextField label="Minutes a rider has to pay online" inputMode="numeric" value={form.window} error={errors.paymentWindowMinutes} onChange={(e) => change({ window: e.target.value })} hint="5 to 60." />
+
+          {showStripeCreds && (
+            <div className="sm:col-span-2 rounded-lg border border-black/10 bg-black/[0.02] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Stripe gateway credentials (for this business)</h3>
+                  <p className="text-xs text-muted">Stored encrypted per business. Secret keys are never shown again once saved.</p>
+                </div>
+                {savedStripe?.source === 'tenant' && canEdit && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      const next = { ...form, card: false, provider: form.provider === 'STRIPE' ? '' : form.provider, stripePublishableKey: '', stripeSecretKey: '', stripeWebhookSecret: '', clearStripe: true }
+                      setForm(next)
+                      save.reset()
+                    }}
+                  >
+                    Clear business Stripe keys
+                  </Button>
+                )}
+              </div>
+              {form.clearStripe && <Alert kind="warn">Saved Stripe keys will be cleared when you save settings.</Alert>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <TextField
+                    label="Stripe Publishable Key"
+                    placeholder="pk_live_... or pk_test_..."
+                    value={form.stripePublishableKey}
+                    error={errors.stripePublishableKey}
+                    onChange={(e) => change({ stripePublishableKey: e.target.value })}
+                    hint="Sent to this business's Rider app when card payment is enabled."
+                  />
+                </div>
+                <TextField
+                  label="Stripe Secret Key"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={savedStripe?.hasSecretKey ? `Saved (${savedStripe.secretKeyMask ?? '••••'}) — enter to replace` : 'sk_live_... or sk_test_...'}
+                  value={form.stripeSecretKey}
+                  error={errors.stripeSecretKey}
+                  onChange={(e) => change({ stripeSecretKey: e.target.value })}
+                  hint={savedStripe?.hasSecretKey ? `Currently saved: ${savedStripe.secretKeyMask ?? '••••'}. Leave blank to keep.` : 'Starts with sk_live_ or sk_test_.'}
+                />
+                <TextField
+                  label="Stripe Webhook Signing Secret"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={savedStripe?.hasWebhookSecret ? `Saved (${savedStripe.webhookSecretMask ?? '••••'}) — enter to replace` : 'whsec_...'}
+                  value={form.stripeWebhookSecret}
+                  error={errors.stripeWebhookSecret}
+                  onChange={(e) => change({ stripeWebhookSecret: e.target.value })}
+                  hint={savedStripe?.hasWebhookSecret ? `Currently saved: ${savedStripe.webhookSecretMask ?? '••••'}. Leave blank to keep.` : 'Starts with whsec_.'}
+                />
+              </div>
+              {webhookUrl && (
+                <div className="text-xs text-muted">
+                  Stripe Webhook URL for this business: <code className="select-all rounded bg-black/5 px-1.5 py-0.5 font-mono text-ink">{webhookUrl}</code>
+                </div>
+              )}
+            </div>
+          )}
         </fieldset>
         <div className="sm:col-span-2">
           {canEdit ? <Button type="submit" loading={save.isPending}>Save payment settings</Button> : <p className="text-sm text-muted">Your role can view these settings but not change them.</p>}

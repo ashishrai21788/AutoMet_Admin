@@ -1004,3 +1004,20 @@ export interface SosItem {
   resolvedBy: { email: string | null } | null; resolvedAt: string | null; resolution: string | null
 }
 export interface SosList { items: SosItem[]; open: number; unacknowledged: number }
+
+export type SmsProvider = 'NONE' | 'MSG91' | 'TWILIO'
+export interface SmsSettings {
+  provider: SmsProvider
+  dummyOtpActive: boolean
+  configured: boolean
+  source: 'tenant' | 'env' | 'none'
+  msg91: { templateId: string; senderId: string; hasAuthKey: boolean; authKeyMask: string | null }
+  twilio: { accountSid: string; fromNumber: string; hasAuthToken: boolean; authTokenMask: string | null }
+  updatedAt: string | null
+}
+export interface SmsSettingsInput {
+  provider: SmsProvider
+  msg91?: { templateId?: string; senderId?: string; authKey?: string }
+  twilio?: { accountSid?: string; fromNumber?: string; authToken?: string }
+  clearSecrets?: boolean
+}

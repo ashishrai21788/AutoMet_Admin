@@ -1,12 +1,12 @@
 import type {
-  SetupDraftSaved, SetupDraftData, SosItem, SosList,
+  SetupDraftSaved, SetupDraftData, SosItem, SosList, SmsSettings, SmsSettingsInput,
   AdminUser, Business, CancellationPolicy, Category, CategoryInput, CreatedBusiness, CreatedUser, FarePreview,
   FareRule, FareRuleFields, LocateResult, Market, NewBusinessInput, NewUserInput, Overview, PolicyFields, Region, Session, SetupStatus,
 } from '@/lib/types'
 import type {
   AssignSubscriptionInput, BillingDetails, BillingRunResult, PlatformSettingsInput, TwoFactorChallenge, TwoFactorSetup, BusinessBilling, Invoice, InvoiceType, PaymentMethod, Plan, PlanInput, PlatformSettings, RevenueSummary, Subscription, AlertsPayload, AuditPage, PlatformAuditPage, IssueDetail, IssuePage, IssueStatus, LostItemPage, LostItemReport, LostItemStatus, PayoutDetail, PayoutItem, PayoutPage, PayoutSettings, AppVersions, TollSettings, ConfigHistoryPage, ConfigVersionDetail, SurgeStatus, PolicyChange, ChatMessageItem, ChatSettings, PricingDraft, PricingVersionPage, PricingVersionDetail, PricingSchedules, IncentiveItem, IncentiveInput, AdjustmentItem, CouponItem, CouponInput, CouponUse, LegalDoc, LegalOverviewItem, LegalAcceptanceCount, LiveMapData, ReportData, OpsStats, PlatformOverview, RiderDetail, RiderItem, TripDetail, TripItem, Availability, DocumentsPayload, DriverDetail, DriverInput, DriverListItem, HistoryEntry, Paged, RequirementDef, VehicleDetail, VehicleInput, RideSettings, VehicleListItem, VerificationStatus,
 } from '@/lib/types'
-import type { CommissionReport, Finding, PaymentDetail, PaymentPage, PaymentSettings, ReconcileRun, WeatherPricing, AdminPayment, PaymentRefundRow } from '@/lib/payments'
+import type { CommissionReport, Finding, PaymentDetail, PaymentPage, PaymentSettings, StripeSettingsInput, ReconcileRun, WeatherPricing, AdminPayment, PaymentRefundRow } from '@/lib/payments'
 import { useAuth } from '@/store/auth'
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '')
@@ -168,6 +168,8 @@ export const api = {
     overview: () => request<Overview>('/api/admin/business/overview', { business: true }),
     updateSettings: (input: Partial<Pick<Business, 'name' | 'appName' | 'brandColor' | 'logoUrl' | 'supportEmail' | 'supportPhone'>>) =>
       request<Business>('/api/admin/business/settings', { method: 'PUT', body: json(input), business: true }),
+    smsSettings: () => request<SmsSettings>('/api/admin/business/sms-settings', { business: true }),
+    updateSmsSettings: (input: SmsSettingsInput) => request<SmsSettings>('/api/admin/business/sms-settings', { method: 'PUT', body: json(input), business: true }),
     chatSettings: () => request<ChatSettings>('/api/admin/business/chat-settings', { business: true }),
     updateChatSettings: (enabled: boolean) => request<ChatSettings>('/api/admin/business/chat-settings', { method: 'PUT', body: json({ enabled }), business: true }),
     tollSettings: () => request<TollSettings>('/api/admin/business/toll-settings', { business: true }),
@@ -355,7 +357,7 @@ export const ops = {
     reconcile: () => send<ReconcileRun>('POST', '/reconciliation/run', {}),
     resolveFinding: (id: string, note: string) => send<{ finding: Finding }>('POST', `/reconciliation/${encodeURIComponent(id)}/resolve`, { note }),
     settings: () => get<PaymentSettings>('/payment-settings'),
-    updateSettings: (input: { enabledMethods: string[]; provider: string | null; commissionRecovery: string; paymentWindowMinutes: number }) => send<PaymentSettings>('PUT', '/payment-settings', input),
+    updateSettings: (input: { enabledMethods: string[]; provider: string | null; commissionRecovery: string; paymentWindowMinutes: number; stripe?: StripeSettingsInput }) => send<PaymentSettings>('PUT', '/payment-settings', input),
     weather: () => get<WeatherPricing>('/weather-pricing'),
     updateWeather: (input: { enabled: boolean; multipliers: Record<string, number>; maxMultiplier: number }) => send<WeatherPricing>('PUT', '/weather-pricing', input),
   },

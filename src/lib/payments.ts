@@ -51,7 +51,33 @@ export interface CommissionReport { totals: { accrued_minor: number; collected_m
 export interface Finding { discrepancyId: string; key: string; type: string; ref: string | null; detail: string; status: 'OPEN' | 'RESOLVED'; firstSeenAt: string; lastSeenAt: string; reopenedCount: number; resolvedBy: string | null; resolutionNote: string | null }
 export interface ReconcileRun { discrepancies: Finding[]; newCount: number; checked: Record<string, number>; skippedProviderChecks: number }
 
-export interface PaymentSettings { enabledMethods: string[]; provider: string | null; merchantId: string | null; commissionRecovery: 'DEDUCT_FROM_PAYABLE' | 'MANUAL_ONLY'; paymentWindowMinutes: number; availableProviders: string[]; fundsFlow?: string }
+export interface StripeConfigSummary {
+  configured: boolean
+  source: 'tenant' | 'env' | 'none'
+  publishableKey: string
+  hasSecretKey: boolean
+  secretKeyMask: string | null
+  hasWebhookSecret: boolean
+  webhookSecretMask: string | null
+  updatedAt: string | null
+}
+export interface StripeSettingsInput {
+  publishableKey?: string
+  secretKey?: string
+  webhookSecret?: string
+  clear?: boolean
+}
+export interface PaymentSettings {
+  enabledMethods: string[]
+  provider: string | null
+  merchantId: string | null
+  commissionRecovery: 'DEDUCT_FROM_PAYABLE' | 'MANUAL_ONLY'
+  paymentWindowMinutes: number
+  availableProviders: string[]
+  stripe?: StripeConfigSummary
+  webhookPath?: string
+  fundsFlow?: string
+}
 export interface WeatherPricing { enabled: boolean; maxMultiplier: number; multipliers: Record<string, number>; conditions: { key: string; label: string; hint: string }[]; notes: string[] }
 
 // ---- who may do what ----
@@ -205,20 +231,82 @@ export function validateWeather(form: { enabled: boolean; multipliers: Record<st
   return { value: Object.keys(errors).length ? null : { enabled: form.enabled, multipliers, maxMultiplier }, errors }
 }
 
-export function validatePaymentSettings(form: { upi: boolean; card?: boolean; provider: string; commissionRecovery: string; window: string }, available: string[]): { value: { enabledMethods: string[]; provider: string | null; commissionRecovery: string; paymentWindowMinutes: number } | null; errors: Record<string, string> } {
+export function validatePaymentSettings(
+  form: {
+    upi: boolean
+    card?: boolean
+    provider: string
+    commissionRecovery: string
+    window: string
+    stripePublishableKey?: string
+    stripeSecretKey?: string
+    stripeWebhookSecret?: string
+    clearStripe?: boolean
+  },
+  available: string[],
+  savedStripe?: StripeConfigSummary | null
+): {
+  value: {
+    enabledMethods: string[]
+    provider: string | null
+    commissionRecovery: string
+    paymentWindowMinutes: number
+    stripe?: StripeSettingsInput
+  } | null
+  errors: Record<string, string>
+} {
   const errors: Record<string, string> = {}
   const wantsOnline = form.upi || !!form.card
+  const pub = (form.stripePublishableKey ?? '').trim()
+  const sec = (form.stripeSecretKey ?? '').trim()
+  const wh = (form.stripeWebhookSecret ?? '').trim()
+  const stripeTouched = !!form.clearStripe || pub !== (savedStripe?.publishableKey ?? '') || sec !== '' || wh !== ''
+
+  if (pub && !pub.startsWith('pk_')) errors.stripePublishableKey = 'Publishable key must start with pk_'
+  if (sec && !sec.startsWith('sk_') && !sec.startsWith('rk_')) errors.stripeSecretKey = 'Secret key must start with sk_ or rk_'
+  if (wh && !wh.startsWith('whsec_')) errors.stripeWebhookSecret = 'Webhook secret must start with whsec_'
+
+  const hasStripeAfterSave = !form.clearStripe && Boolean(
+    pub.startsWith('pk_') &&
+    (sec || savedStripe?.hasSecretKey) &&
+    (wh || savedStripe?.hasWebhookSecret)
+  )
+
   if (wantsOnline) {
     if (!form.provider) errors.provider = form.upi && !form.card ? 'Choose a provider to take UPI payments' : 'Choose a provider to take online payments'
-    else if (!available.includes(form.provider)) errors.provider = `${form.provider} is not available yet`
+    else if (form.provider === 'STRIPE') {
+      if (!available.includes('STRIPE') && !hasStripeAfterSave) {
+        if (!pub && !errors.stripePublishableKey) errors.stripePublishableKey = 'Enter your Stripe Publishable Key'
+        if (!sec && !savedStripe?.hasSecretKey && !errors.stripeSecretKey) errors.stripeSecretKey = 'Enter your Stripe Secret Key'
+        if (!wh && !savedStripe?.hasWebhookSecret && !errors.stripeWebhookSecret) errors.stripeWebhookSecret = 'Enter your Stripe Webhook Signing Secret'
+        errors.provider = 'STRIPE is not available yet: enter your Stripe keys below'
+      }
+    } else if (!available.includes(form.provider)) errors.provider = `${form.provider} is not available yet`
     else if (form.card && !['STRIPE', 'MOCK'].includes(form.provider)) errors.provider = `${form.provider} does not support saved card payments; choose STRIPE`
   }
   if (!['DEDUCT_FROM_PAYABLE', 'MANUAL_ONLY'].includes(form.commissionRecovery)) errors.commissionRecovery = 'Choose how commission is recovered'
   const w = Number(form.window)
   if (!Number.isInteger(w) || w < 5 || w > 60) errors.paymentWindowMinutes = 'Enter 5 to 60 minutes'
   const methods = ['CASH', ...(form.upi ? ['UPI'] : []), ...(form.card ? ['CARD'] : [])]
+  const stripePayload: StripeSettingsInput | undefined = form.clearStripe
+    ? { clear: true }
+    : stripeTouched
+      ? {
+          publishableKey: pub,
+          ...(sec ? { secretKey: sec } : {}),
+          ...(wh ? { webhookSecret: wh } : {}),
+        }
+      : undefined
   return {
-    value: Object.keys(errors).length ? null : { enabledMethods: wantsOnline ? methods : ['CASH'], provider: wantsOnline ? form.provider : null, commissionRecovery: form.commissionRecovery, paymentWindowMinutes: w },
+    value: Object.keys(errors).length
+      ? null
+      : {
+          enabledMethods: wantsOnline ? methods : ['CASH'],
+          provider: wantsOnline ? form.provider : null,
+          commissionRecovery: form.commissionRecovery,
+          paymentWindowMinutes: w,
+          ...(stripePayload ? { stripe: stripePayload } : {}),
+        },
     errors,
   }
 }
