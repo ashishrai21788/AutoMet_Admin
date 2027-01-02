@@ -54,9 +54,9 @@ function Editor({ doc, onClose }: { doc: LegalDoc; onClose: () => void }) {
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
           <Field label="Text" error={errors.content} hint="Blank line for a new paragraph. Start a line with # for a heading, or with - for a bullet.">
-            {(p) => <textarea {...p} rows={16} value={content} onChange={(e) => setContent(e.target.value)} />}
+            {(p) => <textarea {...p} rows={10} value={content} onChange={(e) => setContent(e.target.value)} />}
           </Field>
-          <div><div className="mb-1 text-xs font-medium text-muted">Preview</div><div className="max-h-96 overflow-auto rounded-lg border border-line p-3"><Preview text={content} /></div></div>
+          <div><div className="mb-1 text-xs font-medium text-muted">Preview</div><div className="max-h-64 overflow-auto rounded-lg border border-line p-3"><Preview text={content} /></div></div>
         </div>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>People must agree to this version before they continue<span className="block text-xs text-muted">Riders and drivers are asked the next time they open the app, and again whenever you publish a new version.</span></span></label>
         <div className="flex flex-wrap justify-between gap-2">

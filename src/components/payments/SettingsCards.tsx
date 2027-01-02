@@ -73,7 +73,7 @@ export function PaymentSettingsForm({ saved, canEdit }: { saved: PaymentSettings
       <p className="mb-4 mt-1 text-sm text-muted">Cash is always available: the driver collects it and confirms the amount in the app, and the business is owed its commission. Online (Card / UPI) payments are verified by the payment provider, never by a phone.</p>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <fieldset disabled={!canEdit || save.isPending} className="contents">
-          <div className="sm:col-span-2 space-y-2">
+          <div className="sm:col-span-2 space-y-3">
             <Toggle label="Cash" checked disabled onChange={() => {}} />
             <Toggle
               label="Card payment (Stripe)"

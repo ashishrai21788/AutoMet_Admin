@@ -61,7 +61,7 @@ export default function Alerts() {
       ) : (
         <>
           <div className="mb-4 flex flex-wrap gap-2 text-sm">
-            <Badge kind="bad">{counts.critical} critical</Badge><Badge kind="warn">{counts.warning} warnings</Badge><Badge>{counts.info} for your information</Badge>
+            <Badge kind="bad">{counts.critical} critical</Badge><Badge kind="warn">{counts.warning} {counts.warning === 1 ? 'warning' : 'warnings'}</Badge><Badge>{counts.info} for your information</Badge>
           </div>
           <div className="space-y-4">{list.map((a) => <AlertCard key={a.id} alert={a} />)}</div>
         </>

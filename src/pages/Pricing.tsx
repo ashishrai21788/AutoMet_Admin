@@ -99,8 +99,8 @@ function PreviewPanel({ rule, errors, currency }: { rule: FareRuleFields; errors
   }, [invalid, ruleKey, tripKey])
 
   const set = (k: keyof typeof trip) => (e: { target: { value: string } }) => setTrip({ ...trip, [k]: e.target.value })
-  const line = (label: string, amount: number, strong = false) => (
-    <div className={`flex justify-between gap-3 py-1 ${strong ? 'border-t border-line pt-2 font-semibold' : ''}`}><span>{label}</span><span className="tabular-nums">{formatMoney(amount, currency)}</span></div>
+  const line = (label: string, amount: number, strong = false, key?: string) => (
+    <div key={key} className={`flex justify-between gap-3 py-1 ${strong ? 'border-t border-line pt-2 font-semibold' : ''}`}><span>{label}</span><span className="tabular-nums">{formatMoney(amount, currency)}</span></div>
   )
 
   return (
@@ -119,12 +119,12 @@ function PreviewPanel({ rule, errors, currency }: { rule: FareRuleFields; errors
           : problem ? <p role="alert" className="text-danger">{problem}</p>
           : !shownPreview ? <p className="text-muted">Calculating…</p> : (
             <>
-              {shownPreview.lines.map((l) => line(l.label, l.amount))}
-              {line('Ride charge', shownPreview.fare, true)}
-              {shownPreview.fees.map((l) => line(l.label, l.amount))}
-              {shownPreview.taxes.map((l) => line(l.label, l.amount))}
-              {shownPreview.discount > 0 && line('Discount', -shownPreview.discount)}
-              {line('Estimated total', shownPreview.total, true)}
+              {shownPreview.lines.map((l) => line(l.label, l.amount, false, `line-${l.key}`))}
+              {line('Ride charge', shownPreview.fare, true, 'fare')}
+              {shownPreview.fees.map((l) => line(l.label, l.amount, false, `fee-${l.key}`))}
+              {shownPreview.taxes.map((l) => line(l.label, l.amount, false, `tax-${l.key}`))}
+              {shownPreview.discount > 0 && line('Discount', -shownPreview.discount, false, 'discount')}
+              {line('Estimated total', shownPreview.total, true, 'total')}
             </>
           )}
       </div>

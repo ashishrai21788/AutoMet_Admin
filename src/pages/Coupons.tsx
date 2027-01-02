@@ -90,13 +90,13 @@ function Form({ item, currency, onClose }: { item: CouponItem | null; currency: 
             <option value="PERCENT">Percentage of the ride total</option>
             <option value="FIXED">Fixed amount</option>
           </SelectField>
-          <Field label={type === 'PERCENT' ? 'Percent off' : `Amount off (${currency})`} error={errors.value}>{(p) => <input {...p} inputMode="decimal" disabled={used} value={value} onChange={(e) => setValue(e.target.value)} />}</Field>
-          {type === 'PERCENT' && <Field label={`Largest discount (${currency})`} error={errors.maxDiscount} hint="0 means no cap">{(p) => <input {...p} inputMode="decimal" disabled={used} value={maxDiscount} onChange={(e) => setMaxDiscount(e.target.value)} />}</Field>}
-          <Field label={`Smallest ride total (${currency})`} error={errors.minFare} hint="0 means any ride">{(p) => <input {...p} inputMode="decimal" disabled={used} value={minFare} onChange={(e) => setMinFare(e.target.value)} />}</Field>
+          <Field label={type === 'PERCENT' ? 'Percent off' : `Amount off (${currency})`} error={errors.value}>{(p) => <input {...p} type="number" min={0} step="any" inputMode="decimal" disabled={used} value={value} onChange={(e) => setValue(e.target.value)} />}</Field>
+          {type === 'PERCENT' && <Field label={`Largest discount (${currency})`} error={errors.maxDiscount} hint="0 means no cap">{(p) => <input {...p} type="number" min={0} step="any" inputMode="decimal" disabled={used} value={maxDiscount} onChange={(e) => setMaxDiscount(e.target.value)} />}</Field>}
+          <Field label={`Smallest ride total (${currency})`} error={errors.minFare} hint="0 means any ride">{(p) => <input {...p} type="number" min={0} step="any" inputMode="decimal" disabled={used} value={minFare} onChange={(e) => setMinFare(e.target.value)} />}</Field>
           <Field label="Starts" error={errors.startsAt}>{(p) => <input {...p} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />}</Field>
           <Field label="Ends" error={errors.endsAt}>{(p) => <input {...p} type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />}</Field>
-          <Field label="Total uses allowed" error={errors.totalLimit} hint="0 means unlimited">{(p) => <input {...p} inputMode="numeric" value={totalLimit} onChange={(e) => setTotalLimit(e.target.value)} />}</Field>
-          <Field label="Uses per rider" error={errors.perUserLimit} hint="0 means unlimited">{(p) => <input {...p} inputMode="numeric" value={perUserLimit} onChange={(e) => setPerUserLimit(e.target.value)} />}</Field>
+          <Field label="Total uses allowed" error={errors.totalLimit} hint="0 means unlimited">{(p) => <input {...p} type="number" min={0} step={1} inputMode="numeric" value={totalLimit} onChange={(e) => setTotalLimit(e.target.value)} />}</Field>
+          <Field label="Uses per rider" error={errors.perUserLimit} hint="0 means unlimited">{(p) => <input {...p} type="number" min={0} step={1} inputMode="numeric" value={perUserLimit} onChange={(e) => setPerUserLimit(e.target.value)} />}</Field>
         </div>
         {chips('Vehicle categories', categoryIds, (cats.data ?? []).map((c) => ({ id: c.id, name: c.name })), setCategoryIds, errors.categoryIds)}
         {chips('Service areas', regionIds, (regions.data ?? []).map((r) => ({ id: r.id, name: `${r.city} · ${r.zoneName}` })), setRegionIds, errors.regionIds)}
