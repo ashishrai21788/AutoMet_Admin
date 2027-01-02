@@ -26,6 +26,14 @@ export const LostItemBadge = ({ status }: { status: LostItemStatus }) => {
 }
 
 const CATEGORY_LABEL: Record<LostItemCategory, string> = {
+  PHONE: 'Phone',
+  WALLET: 'Wallet',
+  BAG: 'Bag / Purse',
+  KEYS: 'Keys',
+  CLOTHING: 'Clothing / Apparel',
+  ELECTRONICS: 'Electronics',
+  DOCUMENTS: 'Documents / ID',
+  OTHER: 'Other Item',
   electronics: 'Electronics / Phone',
   clothing: 'Clothing / Apparel',
   wallet_bag: 'Wallet / Purse / Bag',
@@ -166,7 +174,7 @@ function LostItemPanel({ item, onRefresh }: { item: LostItemReport; onRefresh: (
             <div className="flex items-center gap-2 font-semibold">
               <PackageSearch size={18} className="text-brand" />
               <span>{CATEGORY_LABEL[item.category] || item.category}</span>
-              <Badge>{item.reportedBy === 'rider' ? 'Reported by Rider' : 'Reported by Driver'}</Badge>
+              <Badge>{String(item.reportedBy || '').toLowerCase() === 'rider' ? 'Reported by Rider' : 'Reported by Driver'}</Badge>
             </div>
             <div className="mt-1 text-xs text-muted">
               Report ID: <span className="font-mono">{item.reportId}</span> · {fmtDateTime(item.createdAt)}

@@ -237,7 +237,7 @@ export default function BusinessSettings() {
 
       <TollsCard canEdit={canEdit} />
       <ChatCard canEdit={canEdit} />
-      {can(user, 'payments.view') && <PaymentSettingsCard canEdit={canEdit && can(user, 'payments.manage')} />}
+      {can(user, 'payments.view') && <PaymentSettingsCard canEdit={can(user, 'payments.manage')} />}
 
       <AppVersionsCard canEdit={canEdit} />
 

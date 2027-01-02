@@ -38,7 +38,7 @@ function Body({ payment: p, refunds, ledger, canManage, open }: { payment: Admin
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="text-2xl font-semibold">{fmtMinor(p.amount_minor, p.currency)}</div>
-          <div className="text-sm text-muted">{p.method === 'UPI' ? 'Online (UPI)' : 'Cash'} · {p.purpose === 'FARE' ? 'Ride fare' : 'Commission paid by a driver'}</div>
+          <div className="text-sm text-muted">{p.method === 'CARD' ? 'Online (Card)' : p.method === 'UPI' ? 'Online (UPI)' : 'Cash'} · {p.purpose === 'FARE' ? 'Ride fare' : 'Commission paid by a driver'}</div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge kind={state.kind}>{state.label}</Badge>

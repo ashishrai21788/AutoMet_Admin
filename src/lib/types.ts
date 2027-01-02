@@ -692,7 +692,21 @@ export interface IssuePage extends Paged<IssueItem> { open: number }
 // ---- lost & found property reports ----
 
 export type LostItemStatus = 'OPEN' | 'FOUND' | 'RETURNED' | 'CLOSED'
-export type LostItemCategory = 'electronics' | 'clothing' | 'wallet_bag' | 'keys' | 'documents' | 'other'
+export type LostItemCategory =
+  | 'PHONE'
+  | 'WALLET'
+  | 'BAG'
+  | 'KEYS'
+  | 'CLOTHING'
+  | 'ELECTRONICS'
+  | 'DOCUMENTS'
+  | 'OTHER'
+  | 'electronics'
+  | 'clothing'
+  | 'wallet_bag'
+  | 'keys'
+  | 'documents'
+  | 'other'
 
 export interface LostItemMessage {
   sender: 'RIDER' | 'DRIVER' | 'SUPPORT'
@@ -706,7 +720,7 @@ export interface LostItemReport {
   reportId: string
   tripId: string
   tenantId?: string
-  reportedBy: 'rider' | 'driver'
+  reportedBy: 'RIDER' | 'DRIVER' | 'rider' | 'driver'
   userId: string
   driverId?: string
   itemDescription: string
